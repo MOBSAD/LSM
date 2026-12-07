@@ -245,3 +245,20 @@ class Agenda:
         """Todos os blocos (qualquer status) que tocam o dia, ordenados por início."""
         de = datetime.combine(dia, time.min)
         return self.repo.listar_blocos(de=de, ate=de + timedelta(days=1))
+
+    def listar_trabalhos(self, incluir_arquivados: bool = False) -> list[Trabalho]:
+        return self.repo.listar_trabalhos(incluir_arquivados)
+
+    def listar_tarefas(
+        self, trabalho_id: int | None = None, status: StatusTarefa | None = None
+    ) -> list[Tarefa]:
+        return self.repo.listar_tarefas(trabalho_id, status)
+
+    def obter_trabalho(self, id_: int) -> Trabalho:
+        return self.repo.obter_trabalho(id_)
+
+    def obter_tarefa(self, id_: int) -> Tarefa:
+        return self.repo.obter_tarefa(id_)
+
+    def obter_bloco(self, id_: int) -> Bloco:
+        return self.repo.obter_bloco(id_)
