@@ -25,7 +25,7 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")
 
 
-def estado_atual(agenda: Agenda, agora: datetime) -> dict:
+def _calcular(agenda: Agenda, agora: datetime) -> dict:
     base = {"atualizado_em": _iso(agora)}
 
     ativo = agenda.bloco_ativo()
@@ -76,3 +76,20 @@ def publicar(estado: dict) -> None:
 
 def limpar() -> None:
     caminho_estado().unlink(missing_ok=True)
+
+
+def estado_atual(agenda: Agenda, agora: datetime) -> dict:
+    """Estado completo, já com os campos que o Waybar espera (text, class, tooltip)."""
+    estado = _calcular(agenda, agora)
+    estado["text"] = estado["texto"]
+    estado["class"] = "estourado" if estado.get("estourado") else estado["estado"]
+
+    if estado["estado"] == "ativo":
+        estado["tooltip"] = (
+            f"{estado['trabalho']}\n{estado['inicio'][11:16]} – {estado['fim'][11:16]}"
+        )
+    elif "proximo" in estado:
+        estado["tooltip"] = f"Próximo bloco: {estado['proximo']['titulo']}"
+    else:
+        estado["tooltip"] = "Nenhum bloco planejado"
+    return estado

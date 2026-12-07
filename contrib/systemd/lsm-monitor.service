@@ -1,0 +1,13 @@
+[Unit]
+Description=LSM — monitor de blocos e controle de impulsos
+Documentation=https://github.com/MOBSAD/LSM
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/lsm monitor
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,9 @@
+// Cole dentro do ~/.config/waybar/config.jsonc e adicione "custom/lsm" em modules-right
+"custom/lsm": {
+    "exec": "cat ~/.local/state/lsm/estado.json 2>/dev/null",
+    "return-type": "json",
+    "interval": 2,
+    "format": "{}",
+    "tooltip": true,
+    "on-click": "~/.local/bin/lsm"
+}

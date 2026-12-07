@@ -1,0 +1,5 @@
+/* Acrescente ao ~/.config/waybar/style.css */
+#custom-lsm { padding: 0 10px; }
+#custom-lsm.ativo { color: #98c379; }
+#custom-lsm.estourado { color: #e06c75; font-weight: bold; }
+#custom-lsm.livre { color: #8b8d99; }

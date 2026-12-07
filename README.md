@@ -30,7 +30,7 @@ Feito para quem vive no terminal e no desktop Linux: leve, local, sem conta, sem
 | 2      | Modelo de dados: trabalhos, tarefas, blocos e conflitos | ⏳     |
 | 3      | Controle de impulsos, monitor e notificações            | ⏳     |
 | 4      | Interface gráfica em PySide6                            | ⏳     |
-| 5      | Testes e integração (serviço de usuário)                | ⏳     |
+| 5      | Testes e integração (serviço de usuário)                | ✅     |
 
 ## Requisitos
 
@@ -58,6 +58,26 @@ Se o Qt não achar o Wayland, force o XWayland: `QT_QPA_PLATFORM=xcb uv run lsm`
 - **Monitor:** `uv run lsm monitor` envia notificações (`notify-send`) e atualiza `~/.local/state/lsm/estado.json`.
 - **Status:** `uv run lsm status [--json]` mostra o bloco atual.
 - **Config:** `uv run lsm config` cria `~/.config/lsm/config.json` (cooldown, avisos e bloqueios de apps).
+
+## Integração com o sistema
+
+```bash
+uv tool install --editable .      # comando `lsm` no PATH
+mkdir -p ~/.config/systemd/user ~/.local/share/applications
+cp contrib/systemd/lsm-monitor.service ~/.config/systemd/user/
+cp contrib/lsm.desktop ~/.local/share/applications/
+systemctl --user daemon-reload
+systemctl --user enable --now lsm-monitor.service
+```
+
+- **Waybar:** módulo pronto em `contrib/waybar/` (lê `~/.local/state/lsm/estado.json`).
+- **Hyprland:** o `app_id` da janela é `lsm`.
+
+## Testes
+
+```bash
+uv run pytest -q
+```
 
 ## Estrutura
 

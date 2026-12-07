@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LSM
+Comment=Linux Schedule Manager: timeboxing e controle de impulsos
+Exec=sh -c 'exec "$HOME/.local/bin/lsm"'
+Icon=appointment-new
+Terminal=false
+Categories=Office;Utility;
+StartupWMClass=lsm
