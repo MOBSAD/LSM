@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Ambiente
+.venv/
+.env
+
+# Ferramentas
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Dados locais (o banco vive em ~/.local/share/lsm, mas por segurança)
+*.db
+*.sqlite3

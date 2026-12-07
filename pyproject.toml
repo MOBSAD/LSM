@@ -1,0 +1,19 @@
+[project]
+name = "lsm"
+version = "0.1.0"
+description = "Linux Schedule Manager: timeboxing e controle de impulsos no Linux"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.7",
+]
+
+[project.scripts]
+lsm = "lsm.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lsm"]
