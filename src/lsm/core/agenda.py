@@ -262,3 +262,45 @@ class Agenda:
 
     def obter_bloco(self, id_: int) -> Bloco:
         return self.repo.obter_bloco(id_)
+
+    def agendar_rapido(
+        self, trabalho_nome: str, titulo: str, inicio: datetime, fim: datetime
+    ) -> Bloco:
+        """Fluxo da UI: acha ou cria o trabalho e a tarefa, e agenda o bloco."""
+        nome = _texto(trabalho_nome, "O trabalho", 100)
+        titulo = _texto(titulo, "O título", 200)
+
+        # Valida antes de criar qualquer coisa, para não deixar registro órfão
+        self._validar_janela(inicio, fim)
+        self._validar_conflito(inicio, fim)
+
+        trabalho = next(
+            (
+                t
+                for t in self.repo.listar_trabalhos(incluir_arquivados=True)
+                if t.nome.casefold() == nome.casefold()
+            ),
+            None,
+        )
+        if trabalho is None:
+            trabalho = self.criar_trabalho(nome)
+        elif trabalho.arquivado:
+            raise ValidacaoError(f"O trabalho '{trabalho.nome}' está arquivado.")
+
+        tarefa = next(
+            (
+                t
+                for t in self.repo.listar_tarefas(trabalho.id, StatusTarefa.PENDENTE)
+                if t.titulo.casefold() == titulo.casefold()
+            ),
+            None,
+        )
+        if tarefa is None:
+            tarefa = self.criar_tarefa(trabalho.id, titulo)
+
+        return self.criar_bloco(tarefa.id, inicio, fim)
+
+    def tarefa_sem_blocos_planejados(self, tarefa_id: int) -> bool:
+        return not self.repo.listar_blocos(
+            status=StatusBloco.PLANEJADO, tarefa_id=tarefa_id
+        )

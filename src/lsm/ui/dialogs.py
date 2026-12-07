@@ -1,108 +1,33 @@
-"""Diálogos de entrada: trabalho, tarefa e bloco."""
+"""Diálogos: novo bloco e reagendar."""
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from PySide6.QtCore import QDate, QTime
+from PySide6.QtCore import QDate, QTime, Qt
 from PySide6.QtWidgets import (
     QComboBox,
+    QCompleter,
     QDateEdit,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
     QLineEdit,
-    QPlainTextEdit,
     QSpinBox,
     QTimeEdit,
 )
 
 
-class _BaseDialog(QDialog):
-    def __init__(self, titulo: str, parent=None) -> None:
+class _JanelaDialog(QDialog):
+    """Base: campos de dia, início e duração."""
+
+    def __init__(
+        self, titulo: str, inicio: datetime, duracao_min: int, parent=None
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle(titulo)
         self.setMinimumWidth(400)
         self.form = QFormLayout(self)
-
-    def _finalizar(self) -> None:
-        botoes = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        botoes.accepted.connect(self.accept)
-        botoes.rejected.connect(self.reject)
-        self.form.addRow(botoes)
-
-
-class TrabalhoDialog(_BaseDialog):
-    def __init__(self, nome: str = "", descricao: str = "", parent=None) -> None:
-        super().__init__("Trabalho", parent)
-        self.campo_nome = QLineEdit(nome)
-        self.campo_nome.setMaxLength(100)
-        self.campo_desc = QPlainTextEdit(descricao)
-        self.campo_desc.setFixedHeight(80)
-        self.form.addRow("Nome", self.campo_nome)
-        self.form.addRow("Descrição", self.campo_desc)
-        self._finalizar()
-
-    def valores(self) -> tuple[str, str]:
-        return self.campo_nome.text(), self.campo_desc.toPlainText()
-
-
-class TarefaDialog(_BaseDialog):
-    def __init__(
-        self,
-        titulo: str = "",
-        notas: str = "",
-        estimativa: int | None = None,
-        parent=None,
-    ) -> None:
-        super().__init__("Tarefa", parent)
-        self.campo_titulo = QLineEdit(titulo)
-        self.campo_titulo.setMaxLength(200)
-        self.campo_notas = QPlainTextEdit(notas)
-        self.campo_notas.setFixedHeight(80)
-        self.campo_est = QSpinBox()
-        self.campo_est.setRange(0, 1440)
-        self.campo_est.setSingleStep(5)
-        self.campo_est.setSuffix(" min")
-        self.campo_est.setSpecialValueText("sem estimativa")
-        self.campo_est.setValue(estimativa or 0)
-        self.form.addRow("Título", self.campo_titulo)
-        self.form.addRow("Notas", self.campo_notas)
-        self.form.addRow("Estimativa", self.campo_est)
-        self._finalizar()
-
-    def valores(self) -> tuple[str, str, int | None]:
-        est = self.campo_est.value() or None
-        return self.campo_titulo.text(), self.campo_notas.toPlainText(), est
-
-
-class BlocoDialog(_BaseDialog):
-    """Escolhe tarefa, início e duração. `opcoes` = [(tarefa_id, rótulo, estimativa)]."""
-
-    def __init__(
-        self,
-        opcoes: list[tuple[int, str, int | None]],
-        tarefa_id: int | None,
-        inicio: datetime,
-        duracao_min: int | None = None,
-        fixa: bool = False,
-        titulo: str = "Agendar bloco",
-        parent=None,
-    ) -> None:
-        super().__init__(titulo, parent)
-        self._est: dict[int, int | None] = {}
-
-        self.combo = QComboBox()
-        for id_, rotulo, est in opcoes:
-            self.combo.addItem(rotulo, id_)
-            self._est[id_] = est
-        if tarefa_id is not None:
-            idx = self.combo.findData(tarefa_id)
-            if idx >= 0:
-                self.combo.setCurrentIndex(idx)
-        self.combo.setEnabled(not fixa)
 
         self.campo_data = QDateEdit(QDate(inicio.year, inicio.month, inicio.day))
         self.campo_data.setCalendarPopup(True)
@@ -115,30 +40,74 @@ class BlocoDialog(_BaseDialog):
         self.campo_dur.setRange(5, 480)
         self.campo_dur.setSingleStep(5)
         self.campo_dur.setSuffix(" min")
-        self._definir_duracao(duracao_min or self._est.get(self.tarefa_id()) or 30)
+        self.campo_dur.setValue(max(5, min(480, duracao_min)))
 
-        if not fixa:
-            self.combo.currentIndexChanged.connect(self._ao_trocar_tarefa)
-
-        self.form.addRow("Tarefa", self.combo)
+    def _linhas_horario(self) -> None:
+        """Adiciona dia/início/duração e os botões (chamar por último)."""
         self.form.addRow("Dia", self.campo_data)
         self.form.addRow("Início", self.campo_hora)
         self.form.addRow("Duração", self.campo_dur)
-        self._finalizar()
-
-    def _definir_duracao(self, minutos: int) -> None:
-        self.campo_dur.setValue(max(5, min(480, minutos)))
-
-    def _ao_trocar_tarefa(self) -> None:
-        est = self._est.get(self.tarefa_id())
-        if est:
-            self._definir_duracao(est)
-
-    def tarefa_id(self) -> int:
-        return self.combo.currentData()
+        botoes = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        botoes.accepted.connect(self.accept)
+        botoes.rejected.connect(self.reject)
+        self.form.addRow(botoes)
 
     def janela(self) -> tuple[datetime, datetime]:
         inicio = datetime.combine(
             self.campo_data.date().toPython(), self.campo_hora.time().toPython()
         )
         return inicio, inicio + timedelta(minutes=self.campo_dur.value())
+
+
+class BlocoDialog(_JanelaDialog):
+    """O que vai fazer + trabalho + quando. Trabalho novo é criado ao salvar."""
+
+    def __init__(
+        self,
+        trabalhos: list[str],
+        sugestoes: dict[str, str],  # título de tarefa pendente -> nome do trabalho
+        inicio: datetime,
+        parent=None,
+    ) -> None:
+        super().__init__("Novo bloco", inicio, 30, parent)
+        self._sugestoes = {t.casefold(): trab for t, trab in sugestoes.items()}
+
+        self.campo_titulo = QLineEdit()
+        self.campo_titulo.setPlaceholderText("ex: Estudar capítulo 3")
+        self.campo_titulo.setMaxLength(200)
+        completer = QCompleter(list(sugestoes), self.campo_titulo)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.campo_titulo.setCompleter(completer)
+        self.campo_titulo.textChanged.connect(self._ao_digitar)
+
+        self.campo_trab = QComboBox()
+        self.campo_trab.setEditable(True)
+        self.campo_trab.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.campo_trab.addItems(trabalhos)
+        self.campo_trab.setCurrentIndex(-1)
+        self.campo_trab.lineEdit().setPlaceholderText("escolha ou digite um novo")
+
+        self.form.addRow("O que vai fazer?", self.campo_titulo)
+        self.form.addRow("Trabalho", self.campo_trab)
+        self._linhas_horario()
+        self.campo_titulo.setFocus()
+
+    def _ao_digitar(self, texto: str) -> None:
+        # Título de uma tarefa já conhecida: preenche o trabalho dela
+        trab = self._sugestoes.get(texto.strip().casefold())
+        if trab:
+            self.campo_trab.setCurrentText(trab)
+
+    def valores(self) -> tuple[str, str, datetime, datetime]:
+        inicio, fim = self.janela()
+        return self.campo_trab.currentText(), self.campo_titulo.text(), inicio, fim
+
+
+class HorarioDialog(_JanelaDialog):
+    """Reagendar: só dia, início e duração."""
+
+    def __init__(self, inicio: datetime, duracao_min: int, parent=None) -> None:
+        super().__init__("Reagendar bloco", inicio, duracao_min, parent)
+        self._linhas_horario()
