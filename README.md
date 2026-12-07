@@ -46,6 +46,13 @@ uv run lsm --version
 
 Se o Qt não achar o Wayland, force o XWayland: `QT_QPA_PLATFORM=xcb uv run lsm`.
 
+## Controle de impulsos
+
+- **Fricção:** encerrar um bloco antes do fim exige justificativa e um cooldown.
+- **Monitor:** `uv run lsm monitor` envia notificações (`notify-send`) e atualiza `~/.local/state/lsm/estado.json`.
+- **Status:** `uv run lsm status [--json]` mostra o bloco atual.
+- **Config:** `uv run lsm config` cria `~/.config/lsm/config.json` (cooldown, avisos e bloqueios de apps).
+
 ## Estrutura
 
 ```
