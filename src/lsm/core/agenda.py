@@ -304,3 +304,41 @@ class Agenda:
         return not self.repo.listar_blocos(
             status=StatusBloco.PLANEJADO, tarefa_id=tarefa_id
         )
+
+    def proximo_bloco(self) -> Bloco | None:
+        """Primeiro bloco planejado que ainda não terminou."""
+        blocos = self.repo.listar_blocos(de=self._agora(), status=StatusBloco.PLANEJADO)
+        return blocos[0] if blocos else None
+
+    def exige_friccao(self, bloco_id: int) -> bool:
+        """Sair de um bloco em andamento antes do fim é um possível impulso."""
+        b = self.repo.obter_bloco(bloco_id)
+        return b.status is StatusBloco.EM_ANDAMENTO and self._agora() < b.fim
+
+    def encerrar_bloco(
+        self,
+        bloco_id: int,
+        concluido: bool,
+        justificativa: str = "",
+        min_chars: int = 5,
+    ) -> Bloco:
+        """Encerra o bloco em andamento. Antes do fim, exige justificativa."""
+        bloco = self.repo.obter_bloco(bloco_id)
+        if bloco.status is not StatusBloco.EM_ANDAMENTO:
+            raise TransicaoInvalidaError("Só um bloco em andamento pode ser encerrado aqui.")
+
+        justificativa = justificativa.strip()
+        cedo = self._agora() < bloco.fim
+        if cedo and len(justificativa) < min_chars:
+            raise ValidacaoError(
+                f"Encerrar antes do fim exige uma justificativa (mínimo {min_chars} caracteres)."
+            )
+
+        if not concluido:
+            return self.cancelar_bloco(bloco_id, justificativa)
+
+        bloco = self.concluir_bloco(bloco_id)
+        if cedo:
+            bloco.motivo = f"encerrado cedo: {justificativa}"
+            self.repo.atualizar_bloco(bloco)
+        return bloco

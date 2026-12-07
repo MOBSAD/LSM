@@ -23,8 +23,10 @@ from PySide6.QtWidgets import (
 
 from lsm.core.agenda import Agenda
 from lsm.core.errors import LSMError
-from lsm.core.models import StatusTarefa
+from lsm.core.config import carregar_config
+from lsm.core.models import StatusBloco, StatusTarefa
 from lsm.ui.dialogs import BlocoDialog, HorarioDialog
+from lsm.ui.friccao import FriccaoDialog
 from lsm.ui.widgets import BlocoRow
 
 _PT_BR = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
@@ -260,7 +262,7 @@ class MainWindow(QMainWindow):
         if bid is None:
             return
         tarefa_id = self.agenda.obter_bloco(bid).tarefa_id
-        if not self._tentar(self.agenda.concluir_bloco, bid):
+        if not self._encerrar(bid, concluido=True):
             return
         # Sem mais blocos planejados: pergunta se a tarefa acabou
         if self.agenda.tarefa_sem_blocos_planejados(tarefa_id):
@@ -270,6 +272,10 @@ class MainWindow(QMainWindow):
         self._atualizar()
 
     def _cancelar_bloco(self, bid: int) -> None:
+        if self.agenda.obter_bloco(bid).status is StatusBloco.EM_ANDAMENTO:
+            if self._encerrar(bid, concluido=False):
+                self._atualizar()
+            return
         motivo, ok = QInputDialog.getText(self, "Cancelar bloco", "Motivo (opcional):")
         if ok and self._tentar(self.agenda.cancelar_bloco, bid, motivo):
             self._atualizar()
@@ -288,3 +294,23 @@ class MainWindow(QMainWindow):
             self.agenda.excluir_bloco, bid
         ):
             self._atualizar()
+
+    def _encerrar(self, bid: int, concluido: bool) -> bool:
+        """Encerra o bloco ativo; antes do fim passa pela fricção (cooldown + justificativa)."""
+        cfg = carregar_config()
+        justificativa = ""
+        if self.agenda.exige_friccao(bid):
+            faltam = int((self.agenda.obter_bloco(bid).fim - datetime.now()).total_seconds())
+            dlg = FriccaoDialog(
+                "concluir" if concluido else "cancelar",
+                max(0, faltam),
+                cfg.cooldown_s,
+                cfg.justificativa_min,
+                self,
+            )
+            if not dlg.exec():
+                return False
+            justificativa = dlg.justificativa()
+        return self._tentar(
+            self.agenda.encerrar_bloco, bid, concluido, justificativa, cfg.justificativa_min
+        )
