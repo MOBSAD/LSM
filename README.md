@@ -27,9 +27,9 @@ Feito para quem vive no terminal e no desktop Linux: leve, local, sem conta, sem
 | Módulo | Escopo                                                  | Status |
 | ------ | ------------------------------------------------------- | ------ |
 | 1      | Setup `uv`, estrutura base, README                      | ✅     |
-| 2      | Modelo de dados: trabalhos, tarefas, blocos e conflitos | ⏳     |
-| 3      | Controle de impulsos, monitor e notificações            | ⏳     |
-| 4      | Interface gráfica em PySide6                            | ⏳     |
+| 2      | Modelo de dados: trabalhos, tarefas, blocos e conflitos | ✅     |
+| 3      | Controle de impulsos, monitor e notificações            | ✅     |
+| 4      | Interface gráfica em PySide6                            | ✅     |
 | 5      | Testes e integração (serviço de usuário)                | ✅     |
 
 ## Requisitos
@@ -121,10 +121,10 @@ Built for people who live in the Linux terminal and desktop: lightweight, local,
 | Module | Scope                                                   | Status |
 | ------ | ------------------------------------------------------- | ------ |
 | 1      | `uv` setup, base structure, README                      | ✅     |
-| 2      | Data model: projects, tasks, blocks, and conflict checks | ⏳     |
-| 3      | Impulse control, monitor daemon, and notifications      | ⏳     |
-| 4      | PySide6 graphical interface                             | ⏳     |
-| 5      | Tests and system integration (user service)             | ⏳     |
+| 2      | Data model: projects, tasks, blocks, and conflict checks | ✅     |
+| 3      | Impulse control, monitor daemon, and notifications      | ✅     |
+| 4      | PySide6 graphical interface                             | ✅     |
+| 5      | Tests and system integration (user service)             | ✅     |
 
 ## Requirements
 
