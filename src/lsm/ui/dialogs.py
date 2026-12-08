@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
-from PySide6.QtCore import QDate, QTime, Qt
+from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QCompleter,
@@ -13,13 +13,14 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QLineEdit,
-    QSpinBox,
-    QTimeEdit,
+    QMessageBox,
 )
+
+from lsm.ui.timepicker import TimeField
 
 
 class _JanelaDialog(QDialog):
-    """Base: campos de dia, início e duração."""
+    """Base: campos de dia, início e fim."""
 
     def __init__(
         self, titulo: str, inicio: datetime, duracao_min: int, parent=None
@@ -33,20 +34,28 @@ class _JanelaDialog(QDialog):
         self.campo_data.setCalendarPopup(True)
         self.campo_data.setDisplayFormat("dd/MM/yyyy")
 
-        self.campo_hora = QTimeEdit(QTime(inicio.hour, inicio.minute))
-        self.campo_hora.setDisplayFormat("HH:mm")
+        ini_min = inicio.hour * 60 + inicio.minute
+        self._dur = max(5, duracao_min)
+        # Digitação livre (9, 930, 9h30, 09:30...), sem botão
+        self.campo_hora = TimeField(ini_min, com_botao=False)
+        self.campo_fim = TimeField(min(ini_min + self._dur, 1440), com_botao=False)
+        self.campo_hora.changed.connect(self._ao_mudar_inicio)
+        self.campo_fim.changed.connect(self._ao_mudar_fim)
 
-        self.campo_dur = QSpinBox()
-        self.campo_dur.setRange(5, 480)
-        self.campo_dur.setSingleStep(5)
-        self.campo_dur.setSuffix(" min")
-        self.campo_dur.setValue(max(5, min(480, duracao_min)))
+    def _ao_mudar_inicio(self, minutos: int) -> None:
+        # Mantém a duração: o fim acompanha o início
+        self.campo_fim.set_minutes(minutos + self._dur)
+
+    def _ao_mudar_fim(self, minutos: int) -> None:
+        dur = minutos - self.campo_hora.minutes()
+        if dur > 0:
+            self._dur = dur
 
     def _linhas_horario(self) -> None:
-        """Adiciona dia/início/duração e os botões (chamar por último)."""
+        """Adiciona dia/início/fim e os botões (chamar por último)."""
         self.form.addRow("Dia", self.campo_data)
         self.form.addRow("Início", self.campo_hora)
-        self.form.addRow("Duração", self.campo_dur)
+        self.form.addRow("Fim", self.campo_fim)
         botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -55,10 +64,21 @@ class _JanelaDialog(QDialog):
         self.form.addRow(botoes)
 
     def janela(self) -> tuple[datetime, datetime]:
-        inicio = datetime.combine(
-            self.campo_data.date().toPython(), self.campo_hora.time().toPython()
-        )
-        return inicio, inicio + timedelta(minutes=self.campo_dur.value())
+        self.campo_hora.commit()  # lê o texto que ainda estiver sendo digitado
+        self.campo_fim.commit()
+        meia_noite = datetime.combine(self.campo_data.date().toPython(), time(0, 0))
+        inicio = meia_noite + timedelta(minutes=min(self.campo_hora.minutes(), 1439))
+        fim = meia_noite + timedelta(minutes=self.campo_fim.minutes())
+        return inicio, fim
+
+    def accept(self) -> None:
+        inicio, fim = self.janela()
+        if fim <= inicio:
+            QMessageBox.warning(
+                self, "Horário inválido", "O horário final precisa ser depois do início."
+            )
+            return
+        super().accept()
 
 
 class BlocoDialog(_JanelaDialog):
@@ -106,7 +126,7 @@ class BlocoDialog(_JanelaDialog):
 
 
 class HorarioDialog(_JanelaDialog):
-    """Reagendar: só dia, início e duração."""
+    """Reagendar: só dia, início e fim."""
 
     def __init__(self, inicio: datetime, duracao_min: int, parent=None) -> None:
         super().__init__("Reagendar bloco", inicio, duracao_min, parent)

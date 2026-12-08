@@ -98,7 +98,7 @@ class TimeField(QWidget):
 
     changed = Signal(int)
 
-    def __init__(self, minutes: int = 540, parent=None):
+    def __init__(self, minutes: int = 540, parent=None, com_botao: bool = True):
         super().__init__(parent)
         self._m = max(0, min(1440, minutes))
         self.edit = _Edit()
@@ -118,6 +118,7 @@ class TimeField(QWidget):
         self.edit.textEdited.connect(self._live)
         self.edit.stepped.connect(lambda d: self.set_minutes(self._m + d, emit=True))
         self.btn.clicked.connect(self._open_popup)
+        self.btn.setVisible(com_botao)
         self.set_minutes(self._m)
 
     def minutes(self) -> int:
