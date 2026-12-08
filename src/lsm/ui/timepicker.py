@@ -7,7 +7,7 @@ from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QPushButton, QToolButton, QVBoxLayout, QWidget)
 
-from ..models import fmt_hm, parse_time_loose
+from ..timeparse import fmt_hm, parse_time_loose
 
 
 class _Edit(QLineEdit):

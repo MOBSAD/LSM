@@ -1,3 +1,9 @@
+"""Conversão de horários digitados livremente (sem dependências do resto do app)."""
+from __future__ import annotations
+
+
+def fmt_hm(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
 def parse_time_loose(text: str) -> int | None:

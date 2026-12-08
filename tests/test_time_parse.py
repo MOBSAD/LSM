@@ -1,6 +1,6 @@
 import pytest
 
-from lsm.models import parse_time_loose
+from lsm.timeparse import parse_time_loose
 
 
 @pytest.mark.parametrize("text,expected", [
